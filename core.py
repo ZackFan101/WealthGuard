@@ -249,8 +249,23 @@ def verify_quote(quote, source, docs):
 
 def build_report(raw, profile, notes):
     """Turn the AI's raw JSON into a verified report with code-computed ratings."""
+
+    # Validate AI response before assigning compliance ratings.
+    if not isinstance(raw, dict):
+        raise AIError("Invalid AI response. Please run the screening again.")
+
+    raw_cats = raw.get("categories")
+    if not isinstance(raw_cats, dict):
+        raise AIError("Missing screening categories. Please try again.")
+
+    for key, title in CATEGORIES:
+        category = raw_cats.get(key)
+        if not isinstance(category, dict):
+            raise AIError(f"Incomplete screening: {title}. Please try again.")
+        if not isinstance(category.get("findings"), list):
+            raise AIError(f"Invalid findings for {title}. Please try again.")
+
     docs = {"client_profile": profile, "meeting_notes": notes}
-    raw_cats = raw.get("categories", {}) or {}
     categories = []
     removed_quotes = 0
 
